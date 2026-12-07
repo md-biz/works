@@ -14,41 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="styles.css?v=20261125aa" />
-<style>
-  /* ---------- 상단 메뉴 (업무관리 / 배포 관리 공통) ---------- */
-  .global-nav {
-    display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 24px;
-    background: #000000; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    overflow-x: auto; scrollbar-width: none;
-  }
-  .global-nav::-webkit-scrollbar { display: none; }
-  .global-nav a {
-    position: relative; display: inline-flex; align-items: center; height: 100%; padding: 0 14px;
-    font-family: "Noto Sans KR", system-ui, -apple-system, sans-serif;
-    font-size: 13px; font-weight: 400; letter-spacing: -0.01em; white-space: nowrap;
-    color: rgba(255, 255, 255, 0.64); text-decoration: none; transition: color .15s;
-  }
-  .global-nav a:hover { color: #ffffff; }
-  .global-nav a.active { color: #ffffff; font-weight: 600; }
-  .global-nav a.active::after {
-    content: ""; position: absolute; left: 14px; right: 14px; bottom: 0;
-    height: 2px; border-radius: 2px; background: #ffffff;
-  }
-  .global-nav a:focus-visible { outline: 2px solid #6d28d9; outline-offset: -2px; }
-  .global-nav .ext { margin-left: 4px; font-size: 10px; opacity: 0.6; }
-  .global-nav a:hover .ext { opacity: 1; }
-  @media (max-width: 640px) { .global-nav { padding: 0 8px; } }
-</style>
 </head>
 <body>
-
-<nav class="global-nav" aria-label="서비스 메뉴">
-  <a href="https://md-biz.github.io/works/webapp/index.html" class="active" aria-current="page">업무관리</a>
-  <a href="https://md-biz.github.io/works/developlist.html">배포 관리</a>
-  <a href="https://md-biz.github.io/works/bloglist.html">블로그 게시 관리</a>
-  <a href="https://md-biz.github.io/works/webapp/detail.html">업무상세내역</a>
-
-</nav>
 
 <header class="app-header">
   <div class="brand" id="brandHome" title="첫 화면(대시보드)으로 이동">
@@ -248,6 +215,10 @@
   </div>
 </div>
 
+<script>
+  // 별도 시스템: 서버 저장 공간·브라우저 저장 키를 index.html 과 분리합니다.
+  window.APP_NS = "ai";
+</script>
 <script src="config.js?v=20261125v"></script>
 <script src="xlsx.js?v=20261029b"></script>
 <script src="app.js?v=20261125v"></script>
@@ -357,7 +328,7 @@
     { key: "schedule", match: ["일정"] },
     { key: "effort",   match: ["업무투입", "투입"] }
   ];
-  var STORE_KEY = "works.sheet.collapsedGroups";
+  var STORE_KEY = "works.sheet.collapsedGroups" + (window.APP_NS ? "." + window.APP_NS : "");
   var collapsed = {};
   try { collapsed = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { collapsed = {}; }
   function saveCollapsed() { try { localStorage.setItem(STORE_KEY, JSON.stringify(collapsed)); } catch (e) {} }
