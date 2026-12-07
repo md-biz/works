@@ -107,7 +107,7 @@ function emptyTask() {
 
 // 티켓번호로 이동할 Redmine 이슈 URL 생성
 function redmineUrl(ticket) {
-  return `http://210.108.138.187/redmine/issues/${ticket}`;
+  return `https://kms.medialog.co.kr/redmine/issues/${ticket}`;
 }
 
 // 브라우저(app.js)와 Node(Vercel API) 양쪽에서 사용할 수 있도록 export
