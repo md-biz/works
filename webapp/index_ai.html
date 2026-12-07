@@ -14,12 +14,46 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" />
 <link rel="stylesheet" href="styles.css?v=20261125aa" />
+<style id="aiTheme">
+  /* ---------- 기업 AI센터 전용 포인트 컬러 (블루) ----------
+     styles.css 의 퍼플 팔레트를 이 페이지에서만 덮어씁니다. (index.html 등 다른 화면은 영향 없음) */
+  :root {
+    --primary-50: #eff6ff;
+    --primary-100: #dbeafe;
+    --primary-200: #bfdbfe;
+    --primary-300: #93c5fd;
+    --primary-500: #3b82f6;
+    --primary-600: #2563eb;
+    --primary-700: #1d4ed8;
+    --primary-800: #1e40af;
+    --accent: #0891b2;
+    --accent-soft: #ecfeff;
+    --accent-on-dark: #67e8f9;
+    --grad-brand: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+  }
+  /* styles.css 에 퍼플 값이 직접 들어간 곳 */
+  .tab-btn.active,
+  .pill-active,
+  .date-btn:hover,
+  .hd-type input:checked + span { background: rgba(37, 99, 235, 0.1); }
+  .status-filter.is-active { background: rgba(37, 99, 235, 0.08); }
+  .ticket-link:hover { background: rgba(37, 99, 235, 0.12); }
+  .status-filter:focus, #searchInput:focus { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+  #sheetTable tbody input:focus, #sheetTable tbody select:focus, #sheetTable tbody textarea:focus { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  tbody tr.row-progress > td { background: #eef4ff; }
+  tbody tr.row-progress:hover > td { background: #dbe8fe; }
+  #sheetTable tbody tr.row-progress > td { background: #f8fbff; }
+  .hd-cell:hover { background: #f3f8ff; }
+  /* 로그인 화면(auth.js)의 퍼플 */
+  .wk-input:focus { border-color: #1d4ed8 !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, .18) !important; }
+  .wk-btn.primary, .wk-btn.primary:hover { background: #1d4ed8 !important; border-color: #1d4ed8 !important; }
+</style>
 </head>
 <body>
 
 <header class="app-header">
   <div class="brand" id="brandHome" title="첫 화면(대시보드)으로 이동">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><rect x="1" y="1" width="14" height="14" rx="4" fill="#8b5cf6"/><circle cx="24" cy="8" r="7" fill="#c4b5fd"/><path d="M1 31V17a14 14 0 0 1 14 14z" fill="#d946ef"/><path d="M24 17l7 7-7 7-7-7z" fill="#ffffff"/></svg></span>
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><rect x="1" y="1" width="14" height="14" rx="4" fill="#3b82f6"/><circle cx="24" cy="8" r="7" fill="#93c5fd"/><path d="M1 31V17a14 14 0 0 1 14 14z" fill="#06b6d4"/><path d="M24 17l7 7-7 7-7-7z" fill="#ffffff"/></svg></span>
     <div class="brand-text">
       <h1>기업 AI센터 업무관리</h1>
     </div>
@@ -232,8 +266,8 @@
     border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 4px; background: #fff;
     font-size: 10px; line-height: 1; color: #333; cursor: pointer;
   }
-  .grp-toggle:hover { background: #f5f0ff; border-color: #6d28d9; color: #6d28d9; }
-  .grp-toggle:focus-visible { outline: 2px solid #6d28d9; outline-offset: 1px; }
+  .grp-toggle:hover { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
+  .grp-toggle:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
   #sheetTable thead th.grp-collapsed { padding-left: 2px; padding-right: 2px; }
   #sheetTable thead th.grp-collapsed .grp-label { display: none; }
   #sheetTable thead th.grp-collapsed .grp-toggle { margin-left: 0; }
@@ -248,7 +282,7 @@
     background: rgba(0, 0, 0, 0.18); color: #fff; font-size: 12px; line-height: 1; cursor: pointer;
   }
   .search-clear:hover { background: rgba(0, 0, 0, 0.45); }
-  .search-clear:focus-visible { outline: 2px solid #6d28d9; outline-offset: 1px; }
+  .search-clear:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
   .search-wrap.has-value .search-clear { display: inline-flex; }
 </style>
 <script>
@@ -413,7 +447,7 @@
         td + " textarea.wrap2{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;" +
         "font:inherit;color:inherit;background:transparent;border:0;padding:2px 4px;line-height:1.35;" +
         "height:calc(1.35em * 2 + 4px);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}" +
-        td + " textarea.wrap2:focus{outline:2px solid #6d28d9;outline-offset:-2px;background:#fff;}";
+        td + " textarea.wrap2:focus{outline:2px solid #1d4ed8;outline-offset:-2px;background:#fff;}";
     }
 
     // 2) 요청팀 우측 컬럼 폭 = 티켓번호 폭
