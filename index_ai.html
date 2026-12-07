@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>기업 AI센터 업무관리</title>
+<!-- 로그인 (모든 API 요청보다 먼저 불러와야 합니다) -->
+<script src="auth.js?v=20261125v"></script>
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261125y" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20261125y" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261125y" />
+<meta name="theme-color" content="#000000" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="styles.css?v=20261125aa" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand" id="brandHome" title="첫 화면(대시보드)으로 이동">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><rect x="1" y="1" width="14" height="14" rx="4" fill="#8b5cf6"/><circle cx="24" cy="8" r="7" fill="#c4b5fd"/><path d="M1 31V17a14 14 0 0 1 14 14z" fill="#d946ef"/><path d="M24 17l7 7-7 7-7-7z" fill="#ffffff"/></svg></span>
+    <div class="brand-text">
+      <h1>기업 AI센터 업무관리</h1>
+    </div>
+  </div>
+  <div class="api-status">
+    <span id="saveStatus" class="save-status"></span>
+    <div id="apiModeLabel" class="api-mode"></div>
+    <button id="btnHealth" class="btn-health">연결 확인</button>
+  </div>
+</header>
+
+<nav id="monthTabs" class="month-tabs"></nav>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <button id="btnDashboardView" class="tab-btn active">대시보드</button>
+    <button id="btnSheetView" class="tab-btn">업무현황</button>
+    <button id="btnSummaryView" class="tab-btn">요약</button>
+    <button id="btnHolidayView" class="tab-btn">휴가공유</button>
+  </div>
+  <div class="toolbar-right">
+    <div id="sheetToolsGroup" class="sheet-tools" style="display:none">
+      <select id="statusFilter" class="status-filter" title="진행현황으로 걸러보기" hidden></select>
+      <input id="searchInput" type="text" placeholder="업무명 · 업무상세 · 티켓번호 검색" />
+      <span id="rowCount" class="row-count"></span>
+      <button id="btnAddRow" class="btn btn-primary">+ 행 추가</button>
+      <button id="btnImport" class="btn btn-ghost">CSV 업로드</button>
+      <button id="btnExport" class="btn btn-ghost" title="업무현황 엑셀 양식(.xlsx)으로 저장">엑셀 내보내기</button>
+      <button id="btnCsvTemplate" class="btn btn-ghost">양식 받기</button>
+      <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none" />
+    </div>
+    <button id="btnCategorySettings" class="btn btn-ghost">분류 설정</button>
+    <button id="btnSettings" class="btn btn-ghost">기준 설정</button>
+  </div>
+</div>
+
+<main>
+  <section id="dashboardPanel" class="panel">
+    <div class="dash-hello">
+      <p id="dashToday" class="dash-today"></p>
+      <h2 class="dash-greet"><span id="dashUserName">사용자</span>님 안녕하세요.</h2>
+    </div>
+    <div id="dashHero" class="dash-hero" role="button" tabindex="0" data-count="0">
+      <!-- 배너 사진: hero/ 폴더의 사진 중 하나를 접속할 때마다 무작위로 표시. 불러오지 못하면 기본 그림(dash-hero.svg) -->
+      <img id="dashHeroImg" alt="" aria-hidden="true" decoding="async"
+           onerror="this.onerror=null;this.src='dash-hero.svg?v=20261125w';this.style.objectPosition='right bottom';var c=document.getElementById('dashHeroCredit');if(c)c.hidden=true;" />
+      <script>
+      (function () {
+        // pos: 배너(가로로 긴 띠)에 보일 위치 — 세로 기준 %
+        var PHOTOS = [
+          { src: "hero/hero-1.jpg", pos: "center 38%", credit: "" },                          // 눈 내리는 공원·시계
+          { src: "hero/hero-2.jpg", pos: "center 60%", credit: "" },                          // 서리 내린 나무와 설원
+          { src: "hero/hero-3.jpg", pos: "center 30%", credit: "Photo · Unsplash" },          // 눈 내리는 파란 하늘
+          { src: "hero/hero-4.jpg", pos: "center 40%", credit: "Photo · John Price / Unsplash" } // 눈 덮인 열매
+        ];
+        var p = PHOTOS[Math.floor(Math.random() * PHOTOS.length)];
+        var img = document.getElementById("dashHeroImg");
+        img.style.objectPosition = p.pos;
+        img.src = p.src + "?v=20261125aa";
+        img.dataset.credit = p.credit;
+      })();
+      </script>
+      <div class="dash-hero-text">
+        <span class="dash-hero-tag">● 내 담당 업무</span>
+        <p id="dashHeroMsg">업무현황을 확인하세요.</p>
+        <span class="dash-hero-link">바로가기 →</span>
+      </div>
+      <span id="dashHeroCredit" class="dash-hero-credit"></span>
+      <script>
+      (function () {
+        var c = document.getElementById("dashHeroCredit"), img = document.getElementById("dashHeroImg");
+        if (c && img) { c.textContent = img.dataset.credit || ""; c.hidden = !img.dataset.credit; }
+      })();
+      </script>
+    </div>
+    <div class="dash-header">
+      <h2 id="dashTitle">대시보드</h2>
+      <button id="btnDashRefresh" class="btn btn-ghost">새로고침</button>
+    </div>
+    <div id="dashKpis" class="dash-kpis"></div>
+    <div class="dash-metrics">
+      <div id="dashStatusCard" class="summary-card"></div>
+      <div id="dashRequesterCard" class="summary-card"></div>
+      <div id="dashAssigneeCard" class="summary-card"></div>
+      <div id="dashMMCard" class="summary-card"></div>
+    </div>
+    <div class="dash-lists">
+      <div id="dashUrgentCard" class="summary-card"></div>
+      <div id="dashDueCard" class="summary-card"></div>
+      <div id="dashNextWeekCard" class="summary-card"></div>
+    </div>
+
+    <div class="weekly-report-trigger">
+      <button id="btnWeeklyReport" class="btn btn-primary">주간보고 작성하기</button>
+    </div>
+
+    <div id="weeklyReportBox" class="weekly-report-box" style="display:none">
+      <div class="weekly-report-header">
+        <h3>주간보고 초안</h3>
+        <div class="weekly-report-actions">
+          <button id="btnWeeklyReportCopy" class="btn btn-ghost">복사</button>
+          <button id="btnWeeklyReportDelete" class="btn btn-ghost">삭제</button>
+        </div>
+      </div>
+      <pre id="weeklyReportText" class="weekly-report-text"></pre>
+    </div>
+  </section>
+
+  <section id="sheetPanel" class="panel" style="display:none">
+    <div class="status-bar">
+      <div id="statusChips" class="status-chips" role="group" aria-label="진행현황별 건수"></div>
+      <button id="btnMyOnly" type="button" class="my-only-btn" aria-pressed="false">내 업무만</button>
+    </div>
+    <div class="table-scroll">
+      <table id="sheetTable">
+        <thead>
+          <tr id="theadGroup"></tr>
+          <tr id="theadCols"></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="summaryPanel" class="panel" style="display:none">
+    <div class="summary-grid">
+      <div id="countTable" class="summary-card"></div>
+      <div id="mmTable" class="summary-card"></div>
+      <div id="detailMMTable" class="summary-card wide"></div>
+    </div>
+  </section>
+
+  <section id="holidayPanel" class="panel" style="display:none"></section>
+</main>
+
+<div id="settingsModal" class="modal">
+  <div class="modal-box">
+    <h2>기준 설정</h2>
+    <div id="settingsForm"></div>
+    <div class="modal-actions">
+      <button id="btnSettingsClose" class="btn btn-ghost">닫기</button>
+      <button id="btnSettingsSave" class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="assigneeModal" class="modal">
+  <div class="modal-box modal-box-wide">
+    <h2>담당자 설정</h2>
+    <p class="modal-desc">PM / 기획 / 디자인 / 퍼블 / GA 담당자 코드를 추가·삭제·이름변경할 수 있습니다. 저장을 눌러야 반영됩니다.</p>
+    <div id="assigneeForm" class="assignee-form"></div>
+    <div class="modal-actions">
+      <button id="btnAssigneeClose" class="btn btn-ghost">닫기</button>
+      <button id="btnAssigneeSave" class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="categoryModal" class="modal">
+  <div class="modal-box modal-box-wide">
+    <h2>분류 설정</h2>
+    <p class="modal-desc">대분류를 선택하면 오른쪽에서 해당 중분류를 편집할 수 있습니다. 저장을 눌러야 반영됩니다.</p>
+    <div id="categoryForm" class="category-form"></div>
+    <div class="modal-actions">
+      <button id="btnCategoryClose" class="btn btn-ghost">닫기</button>
+      <button id="btnCategorySave" class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="holidayModal" class="modal">
+  <div class="modal-box modal-box-wide">
+    <h2>휴일 설정</h2>
+    <p class="modal-desc">연도별 공휴일(휴일명 · 날짜)을 등록·수정·삭제합니다. 등록된 휴일은 달력에 붉은색으로 표시되고 휴가 시간 계산에서 제외됩니다. 저장을 눌러야 반영됩니다.</p>
+    <div id="holidayForm" class="holiday-form"></div>
+    <div class="modal-actions">
+      <button id="btnHolidayClose" class="btn btn-ghost">닫기</button>
+      <button id="btnHolidaySave" class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="leaveModal" class="modal">
+  <div class="modal-box hd-leave-box">
+    <h2 id="leaveModalTitle">휴가 등록</h2>
+    <div id="leaveForm" class="leave-form"></div>
+    <div class="modal-actions">
+      <button id="btnLeaveDelete" class="btn btn-ghost hd-del-btn" style="display:none">삭제</button>
+      <span class="hd-spacer"></span>
+      <button id="btnLeaveClose" class="btn btn-ghost">닫기</button>
+      <button id="btnLeaveSave" class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js?v=20261125v"></script>
+<script src="xlsx.js?v=20261029b"></script>
+<script src="app.js?v=20261125v"></script>
+<script src="holiday.js?v=20261125s"></script>
+<style>
+  /* 영역 접기/펼치기 버튼 */
+  #sheetTable thead th.grp-foldable { white-space: nowrap; }
+  .grp-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle;
+    border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 4px; background: #fff;
+    font-size: 10px; line-height: 1; color: #333; cursor: pointer;
+  }
+  .grp-toggle:hover { background: #f5f0ff; border-color: #6d28d9; color: #6d28d9; }
+  .grp-toggle:focus-visible { outline: 2px solid #6d28d9; outline-offset: 1px; }
+  #sheetTable thead th.grp-collapsed { padding-left: 2px; padding-right: 2px; }
+  #sheetTable thead th.grp-collapsed .grp-label { display: none; }
+  #sheetTable thead th.grp-collapsed .grp-toggle { margin-left: 0; }
+
+  /* 검색어 삭제 버튼 */
+  .search-wrap { position: relative; display: inline-flex; align-items: center; }
+  .search-wrap #searchInput { padding-right: 28px; }
+  .search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    display: none; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.18); color: #fff; font-size: 12px; line-height: 1; cursor: pointer;
+  }
+  .search-clear:hover { background: rgba(0, 0, 0, 0.45); }
+  .search-clear:focus-visible { outline: 2px solid #6d28d9; outline-offset: 1px; }
+  .search-wrap.has-value .search-clear { display: inline-flex; }
+</style>
+<script>
+/* ---------- 대시보드 인사말: "로그인 사용자명님 안녕하세요." + 오늘 날짜 ---------- */
+(function () {
+  var nameEl = document.getElementById("dashUserName");
+  var dateEl = document.getElementById("dashToday");
+  if (!nameEl) return;
+  var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  function paintDate() {
+    var d = new Date();
+    if (dateEl) dateEl.textContent = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일";
+  }
+  function paintName() {
+    var u = window.WorksAuth && window.WorksAuth.user ? window.WorksAuth.user() : null;
+    var name = u ? (u.name || String(u.email || "").split("@")[0]) : "";
+    if (name && nameEl.textContent !== name) nameEl.textContent = name;
+  }
+  paintDate(); paintName();
+  // 로그인 완료·사용자 변경 시점을 따로 알려주지 않으므로 가볍게 주기 확인
+  setInterval(function () { paintName(); paintDate(); }, 1000);
+})();
+</script>
+<script>
+/* ---------- 검색어 삭제 버튼: 누르면 검색어를 지우고 전체 리스트로 복원 ---------- */
+(function () {
+  var input = document.getElementById("searchInput");
+  if (!input) return;
+  var wrap = document.createElement("span");
+  wrap.className = "search-wrap";
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "search-clear";
+  btn.title = "검색어 지우기";
+  btn.setAttribute("aria-label", "검색어 지우기");
+  btn.textContent = "×";
+  wrap.appendChild(btn);
+
+  function refresh() { wrap.classList.toggle("has-value", input.value.length > 0); }
+  function clearSearch() {
+    if (!input.value) return;
+    input.value = "";
+    // app.js가 어떤 이벤트로 필터링하든 리스트가 다시 그려지도록 모두 발생
+    ["input", "keyup", "change", "search"].forEach(function (t) {
+      input.dispatchEvent(new Event(t, { bubbles: true }));
+    });
+    refresh();
+    input.focus();
+  }
+  btn.addEventListener("click", function (e) { e.preventDefault(); clearSearch(); });
+  input.addEventListener("input", refresh);
+  input.addEventListener("keyup", refresh);
+  input.addEventListener("keydown", function (e) { if (e.key === "Escape") clearSearch(); });
+  refresh();
+})();
+</script>
+<script>
+/* ---------- 업무현황 표 레이아웃 보정 ----------
+   1) 업무명: 두 줄 표시
+   2) 요청팀 우측 모든 컬럼: '티켓번호' 컬럼과 같은 가로폭
+   3) 업무담당자 / 일정 / 업무투입 영역 접기·펼치기
+   헤더 텍스트로 컬럼을 찾아 동작하므로 app.js 수정 없이 적용됩니다. */
+(function () {
+  var table = document.getElementById("sheetTable");
+  if (!table) return;
+  var styleEl = document.createElement("style");
+  styleEl.id = "sheetLayoutFix";
+  document.head.appendChild(styleEl);
+  var ticketW = 0;
+  var COLLAPSED_W = 30; // 접힌 영역의 폭(px)
+
+  // 접기 대상 영역: 그룹 헤더 텍스트에 포함된 키워드
+  var FOLD_GROUPS = [
+    { key: "assignee", match: ["업무담당자", "담당자", "담당"] },
+    { key: "schedule", match: ["일정"] },
+    { key: "effort",   match: ["업무투입", "투입"] }
+  ];
+  var STORE_KEY = "works.sheet.collapsedGroups";
+  var collapsed = {};
+  try { collapsed = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { collapsed = {}; }
+  function saveCollapsed() { try { localStorage.setItem(STORE_KEY, JSON.stringify(collapsed)); } catch (e) {} }
+
+  function norm(t) { return (t || "").replace(/\s+/g, "").replace(/[▸▾◂▶◀]/g, ""); }
+
+  // thead의 rowspan/colspan을 반영해 각 th가 차지하는 컬럼 범위를 계산
+  function headerGrid() {
+    var rows = table.tHead ? table.tHead.rows : [];
+    var occupied = [], cells = [], ncols = 0;
+    for (var r = 0; r < rows.length; r++) {
+      occupied[r] = occupied[r] || [];
+      var c = 0;
+      for (var k = 0; k < rows[r].cells.length; k++) {
+        var th = rows[r].cells[k];
+        while (occupied[r][c]) c++;
+        var cs = parseInt(th.dataset.origColspan || th.colSpan, 10) || 1;
+        var rs = th.rowSpan || 1;
+        for (var rr = r; rr < r + rs; rr++) {
+          occupied[rr] = occupied[rr] || [];
+          for (var cc = c; cc < c + cs; cc++) occupied[rr][cc] = true;
+        }
+        cells.push({ th: th, row: r, start: c, end: c + cs - 1, span: cs, bottom: r + rs - 1 });
+        c += cs;
+        if (c > ncols) ncols = c;
+      }
+    }
+    // 각 컬럼의 대표(가장 아래) 헤더
+    var leaves = new Array(ncols);
+    cells.forEach(function (o) {
+      if (o.span !== 1) return;
+      if (!leaves[o.start] || o.bottom >= leaves[o.start].bottom) leaves[o.start] = o;
+    });
+    return { cells: cells, leaves: leaves, ncols: ncols };
+  }
+
+  function findCol(leaves, word) {
+    for (var i = 0; i < leaves.length; i++) {
+      if (leaves[i] && norm(leaves[i].th.textContent).indexOf(word) === 0) return i;
+    }
+    return -1;
+  }
+
+  function apply() {
+    var g = headerGrid();
+    if (!g.ncols) return;
+    var leaves = g.leaves;
+    var iName = findCol(leaves, "업무명");
+    var iTeam = findCol(leaves, "요청팀");
+    var iTicket = findCol(leaves, "티켓번호");
+
+    if (!ticketW && iTicket >= 0 && leaves[iTicket].th.offsetWidth > 0) {
+      ticketW = leaves[iTicket].th.offsetWidth; // 원래 티켓번호 폭
+    }
+    var css = "";
+    var iDetail = findCol(leaves, "업무상세");
+
+    // 0) 표 너비: 브라우저 너비에 맞춰 꽉 차게(최소 1280px), 늘어나는 공간은 업무명·업무상세가 나눠 가짐
+    //    나머지 왼쪽 열은 선언된 폭으로 고정 (요청팀 오른쪽 열은 아래 2)에서 티켓번호 폭으로 고정)
+    leaves.forEach(function (o) { if (o) o.th.className = o.th.className.replace(/\bfitcol\d+\b/g, "").trim(); });
+    css += "#sheetTable{width:100%;min-width:1280px;}";
+    var lastFixed = iTeam >= 0 ? iTeam : g.ncols - 1;
+    for (var k = 0; k <= lastFixed; k++) {
+      if (!leaves[k] || k === iName || k === iDetail) continue;
+      var mw = parseInt(leaves[k].th.style.minWidth, 10);
+      if (!mw) continue;
+      leaves[k].th.classList.add("fitcol" + (k + 1));
+      css += "#sheetTable thead th.fitcol" + (k + 1) + ",#sheetTable tbody td:nth-child(" + (k + 1) + ")" +
+        "{width:" + mw + "px;}";
+    }
+    [iName, iDetail].forEach(function (k) {
+      if (k < 0 || !leaves[k]) return;
+      css += "#sheetTable tbody td:nth-child(" + (k + 1) + "){width:auto;}";
+    });
+
+    // 1) 업무명 두 줄
+    if (iName >= 0) {
+      var td = "#sheetTable tbody td:nth-child(" + (iName + 1) + ")";
+      css += td + "{white-space:normal;vertical-align:middle;min-width:160px;}" +
+        td + ">*:not(input):not(textarea):not(select){white-space:normal;word-break:keep-all;overflow-wrap:anywhere;" +
+        "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}" +
+        td + " textarea.wrap2{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;" +
+        "font:inherit;color:inherit;background:transparent;border:0;padding:2px 4px;line-height:1.35;" +
+        "height:calc(1.35em * 2 + 4px);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}" +
+        td + " textarea.wrap2:focus{outline:2px solid #6d28d9;outline-offset:-2px;background:#fff;}";
+    }
+
+    // 2) 요청팀 우측 컬럼 폭 = 티켓번호 폭
+    leaves.forEach(function (o) { if (o) o.th.className = o.th.className.replace(/\bfixcol\d+\b/g, "").trim(); });
+    if (iTeam >= 0 && ticketW) {
+      var w = ticketW + "px";
+      for (var i = iTeam + 1; i < g.ncols; i++) {
+        var col = i + 1;
+        if (leaves[i]) leaves[i].th.classList.add("fixcol" + col);
+        css += "#sheetTable thead th.fixcol" + col + ",#sheetTable tbody td:nth-child(" + col + ")" +
+          "{width:" + w + " !important;min-width:" + w + " !important;max-width:" + w + " !important;box-sizing:border-box;}" +
+          "#sheetTable tbody td:nth-child(" + col + ") input:not([type=checkbox]):not([type=radio])," +
+          "#sheetTable tbody td:nth-child(" + col + ") select" +
+          "{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box;}";
+      }
+    }
+
+    // 3) 영역 접기/펼치기
+    css += setupFolding(g);
+
+    if (styleEl.textContent !== css) styleEl.textContent = css;
+    wrapNameInputs(iName);
+  }
+
+  function setupFolding(g) {
+    var css = "";
+    var used = {};
+    FOLD_GROUPS.forEach(function (grp) {
+      // 2칸 이상을 묶는 그룹 헤더 중 키워드가 맞는 것
+      var hit = null;
+      for (var m = 0; m < grp.match.length && !hit; m++) {
+        for (var k = 0; k < g.cells.length; k++) {
+          var o = g.cells[k];
+          if (o.span < 2 || used[k]) continue;
+          var label = o.th.querySelector(".grp-label");
+          var text = norm(label ? label.textContent : o.th.textContent);
+          if (text.indexOf(grp.match[m]) >= 0) { hit = o; used[k] = true; break; }
+        }
+      }
+      if (!hit) return;
+      var th = hit.th;
+      if (!th.dataset.origColspan) th.dataset.origColspan = String(hit.span);
+      ensureToggle(th, grp.key);
+
+      var isCol = !!collapsed[grp.key];
+      th.classList.toggle("grp-collapsed", isCol);
+      th.colSpan = isCol ? 1 : hit.span;
+      var btn = th.querySelector(".grp-toggle");
+      var name = (th.querySelector(".grp-label") || th).textContent.trim();
+      var sym = isCol ? "▸" : "◂";
+      if (btn.textContent !== sym) btn.textContent = sym;
+      btn.title = isCol ? name + " 펼치기" : name + " 접기";
+      btn.setAttribute("aria-expanded", isCol ? "false" : "true");
+      th.title = isCol ? name + " (접힘)" : "";
+
+      if (isCol) {
+        var cw = COLLAPSED_W + "px";
+        for (var c = hit.start; c <= hit.end; c++) {
+          var n = c + 1;
+          var leafSel = g.leaves[c] ? "#sheetTable thead tr th.fold-leaf-" + n : null;
+          if (g.leaves[c]) g.leaves[c].th.classList.add("fold-leaf-" + n);
+          if (c === hit.start) {
+            // 첫 칸만 좁게 남겨 열 정렬 유지, 내용은 숨김
+            css += (leafSel ? leafSel + "," : "") + "#sheetTable tbody tr td:nth-child(" + n + ")" +
+              "{width:" + cw + " !important;min-width:" + cw + " !important;max-width:" + cw + " !important;" +
+              "padding-left:0 !important;padding-right:0 !important;overflow:hidden;}" +
+              (leafSel ? leafSel + ">*," : "") + "#sheetTable tbody tr td:nth-child(" + n + ")>*{visibility:hidden;}" +
+              (leafSel ? leafSel + "{font-size:0 !important;}" : "");
+          } else {
+            css += (leafSel ? leafSel + "," : "") + "#sheetTable tbody tr td:nth-child(" + n + ")" +
+              "{display:none !important;}";
+          }
+        }
+      }
+    });
+    return css;
+  }
+
+  function ensureToggle(th, key) {
+    if (th.querySelector(".grp-toggle")) return;
+    var label = document.createElement("span");
+    label.className = "grp-label";
+    while (th.firstChild) label.appendChild(th.firstChild);
+    th.appendChild(label);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "grp-toggle";
+    btn.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      collapsed[key] = !collapsed[key];
+      saveCollapsed();
+      apply();
+    });
+    th.appendChild(btn);
+    th.classList.add("grp-foldable");
+  }
+
+  // 업무명이 한 줄 input이면 두 줄 textarea로 보여주고 값/이벤트는 원래 input에 전달
+  function wrapNameInputs(iName) {
+    if (iName < 0) return;
+    var cells = table.querySelectorAll("tbody td:nth-child(" + (iName + 1) + ")");
+    // 성능: 입력칸 폭(offsetWidth)을 읽지 않습니다. 칸 폭은 머리글 폭(min-width)과 CSS(width:100%)로 정해집니다.
+    // (행마다 폭을 읽으면 브라우저가 표 전체 배치를 그때마다 다시 계산해 수정 시 1초 이상 멈춤)
+    var todo = [];
+    Array.prototype.forEach.call(cells, function (td) {
+      var inp = td.querySelector('input:not([type]),input[type=text]');
+      if (!inp || inp.dataset.wrap2) return;
+      todo.push({ inp: inp });
+    });
+    todo.forEach(function (item) {
+      var inp = item.inp;
+      inp.dataset.wrap2 = "1";
+      var ta = document.createElement("textarea");
+      ta.className = "wrap2";
+      ta.rows = 2;
+      ta.value = inp.value;
+      ta.placeholder = inp.placeholder || "";
+      ta.title = inp.value;
+      ta.readOnly = inp.readOnly;
+      ta.disabled = inp.disabled;
+      inp.style.display = "none";
+      inp.parentNode.insertBefore(ta, inp);
+      function sync(type) {
+        var v = ta.value.replace(/\r?\n/g, " ");
+        if (v !== ta.value) ta.value = v;
+        inp.value = v; ta.title = v;
+        inp.dispatchEvent(new Event(type, { bubbles: true }));
+      }
+      // textarea 자체 이벤트는 app.js로 올려보내지 않고, 원래 input 이벤트만 전달
+      ta.addEventListener("input", function (e) { e.stopPropagation(); sync("input"); });
+      ta.addEventListener("change", function (e) { e.stopPropagation(); });
+      ta.addEventListener("blur", function () { sync("change"); inp.dispatchEvent(new FocusEvent("blur")); inp.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+      ta.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); ta.blur(); }
+      });
+    });
+  }
+
+  var timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(apply, 30); }
+  // 표가 다시 그려지면 화면에 그려지기 전에 바로 적용(접힘 상태가 깜빡이지 않도록)
+  new MutationObserver(function () { apply(); schedule(); }).observe(table, { childList: true, subtree: true });
+  var btn = document.getElementById("btnSheetView");
+  if (btn) btn.addEventListener("click", schedule);
+  window.addEventListener("resize", schedule);
+  schedule();
+})();
+</script>
+<script>
+/* ---------- 업무현황 목록 높이: 브라우저 높이에 맞춤 ----------
+   표 영역이 화면 아래 끝(하단 여백 48px, 모바일은 하단 탭 바 96px)까지 차도록 최대 높이를 계산합니다.
+   창 크기 변경·업무현황 탭 이동·목록 다시 그리기 때마다 다시 계산합니다. */
+(function () {
+  var panel = document.getElementById("sheetPanel");
+  if (!panel) return;
+  var box = panel.querySelector(".table-scroll");
+  if (!box) return;
+  var MIN_H = 320;
+  function fit() {
+    if (panel.style.display === "none" || !box.offsetParent) return;
+    var top = box.getBoundingClientRect().top + window.scrollY;
+    var bottomGap = window.matchMedia("(max-width: 720px)").matches ? 96 : 48;
+    var h = Math.max(MIN_H, Math.floor(window.innerHeight - top - bottomGap));
+    box.style.maxHeight = h + "px";
+  }
+  var raf = 0;
+  function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }
+  window.addEventListener("resize", schedule);
+  var btn = document.getElementById("btnSheetView");
+  if (btn) btn.addEventListener("click", function () { setTimeout(fit, 0); });
+  new MutationObserver(schedule).observe(panel, { attributes: true, attributeFilter: ["style"] });
+  var tb = document.getElementById("tbody");
+  if (tb) new MutationObserver(schedule).observe(tb, { childList: true });
+  schedule();
+})();
+</script>
+</body>
+</html>
