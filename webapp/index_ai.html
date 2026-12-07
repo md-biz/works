@@ -97,22 +97,21 @@
       <h2 class="dash-greet"><span id="dashUserName">사용자</span>님 안녕하세요.</h2>
     </div>
     <div id="dashHero" class="dash-hero" role="button" tabindex="0" data-count="0">
-      <!-- 배너 사진: hero/ 폴더의 사진 중 하나를 접속할 때마다 무작위로 표시. 불러오지 못하면 기본 그림(dash-hero.svg) -->
+      <!-- 배너 사진(AI센터 전용 hero/ai-*.jpg): 사진 중 하나를 접속할 때마다 무작위로 표시. 불러오지 못하면 기본 그림(dash-hero.svg) -->
       <img id="dashHeroImg" alt="" aria-hidden="true" decoding="async"
            onerror="this.onerror=null;this.src='dash-hero.svg?v=20261125w';this.style.objectPosition='right bottom';var c=document.getElementById('dashHeroCredit');if(c)c.hidden=true;" />
       <script>
       (function () {
         // pos: 배너(가로로 긴 띠)에 보일 위치 — 세로 기준 %
         var PHOTOS = [
-          { src: "hero/hero-1.jpg", pos: "center 38%", credit: "" },                          // 눈 내리는 공원·시계
-          { src: "hero/hero-2.jpg", pos: "center 60%", credit: "" },                          // 서리 내린 나무와 설원
-          { src: "hero/hero-3.jpg", pos: "center 30%", credit: "Photo · Unsplash" },          // 눈 내리는 파란 하늘
-          { src: "hero/hero-4.jpg", pos: "center 40%", credit: "Photo · John Price / Unsplash" } // 눈 덮인 열매
+          { src: "hero/ai-1.jpg", pos: "center 50%", credit: "Photo · Unsplash+" },  // 수식·데이터 흐름
+          { src: "hero/ai-2.jpg", pos: "center 50%", credit: "Photo · Unsplash+" },  // 디지털 회로·사람
+          { src: "hero/ai-3.jpg", pos: "center 50%", credit: "Photo · Unsplash+" }   // 서버·코드
         ];
         var p = PHOTOS[Math.floor(Math.random() * PHOTOS.length)];
         var img = document.getElementById("dashHeroImg");
         img.style.objectPosition = p.pos;
-        img.src = p.src + "?v=20261125aa";
+        img.src = p.src + "?v=20261207a";
         img.dataset.credit = p.credit;
       })();
       </script>
