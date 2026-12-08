@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>image_slicer_V1.0</title>
+<style>
+  body{font-family:-apple-system,"Malgun Gothic",sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}
+  .hd{background:#E6007E;color:#fff;border-radius:12px;padding:22px 24px;margin-bottom:20px}
+  .brand{font-size:15px;font-weight:700;letter-spacing:-.2px;opacity:.95}
+  .brand span{font-weight:800}
+  .hd h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.5px}
+  .hd h1 small{font-size:13px;font-weight:400;opacity:.85;margin-left:6px}
+  .date{margin:0;font-size:13px;opacity:.85}
+  #drop{border:2px dashed #999;border-radius:8px;padding:40px;text-align:center;cursor:pointer;background:#fafafa}
+  #drop.over{background:#fde6f2;border-color:#E6007E}
+  .row{margin:16px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,input[type=number]{width:90px;padding:6px}
+  button{padding:8px 14px;border:0;border-radius:6px;background:#E6007E;color:#fff;cursor:pointer}
+  button:disabled{background:#aaa}
+  #list h3{font-size:15px;margin:18px 0 6px}
+  #meta div{font-size:14px}
+  #list a{display:block;margin:4px 0}
+  .note,#info{line-height:1.6;color:#555;font-size:14px}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="brand">미디어로그</div>
+  <h1>세로 이미지 자르기 <small>image_slicer V1.0</small></h1>
+  <p class="date">제작일 2026.11.18</p>
+</header>
+<p id="info">이미지는 브라우저 안에서만 처리되며 외부로 전송되지 않습니다.</p>
+<p class="note">지원 형식: <b>PNG, JPG/JPEG, WebP</b> (권장), BMP, AVIF, GIF(첫 프레임만), SVG<br>
+미지원: PSD, TIFF, HEIC, PDF, .fig → PNG/JPG로 내보낸 후 사용해 주세요.<br>
+결과물은 PNG(기본) 또는 JPG로 저장할 수 있습니다. JPG는 투명 영역이 흰색으로 채워집니다.</p>
+
+<input type="file" id="file" accept="image/*" multiple style="margin-bottom:12px">
+<div id="drop"><span id="dropText">여기에 이미지를 끌어다 놓거나, 클릭하거나, Ctrl+V로 붙여넣기 (여러 장 가능)</span></div>
+
+<div class="row">
+  <label>조각 높이(px) <input type="number" id="h" value="4500" min="100"></label>
+  <label>저장 형식 <select id="fmt"><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
+  <button id="go" disabled>자르기</button>
+  <button id="clear" disabled>목록 비우기</button>
+  <button id="all" disabled>전체 다운로드</button>
+</div>
+<p id="meta"></p>
+<div id="list"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const drop=$('drop'),file=$('file'),go=$('go'),all=$('all'),clr=$('clear'),list=$('list'),meta=$('meta');
+let items=[],links=[];
+
+drop.onclick=()=>file.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{const fs=[];for(const it of e.clipboardData.items)if(it.type.startsWith('image/'))fs.push(it.getAsFile());addFiles(fs)});
+file.onchange=()=>{addFiles(file.files);file.value=''};
+clr.onclick=()=>{items=[];links=[];list.innerHTML='';render()};
+
+function uniqueBase(name){
+  let b=(name||'image').replace(/\.[^.]+$/,''),n=b,k=2;
+  while(items.some(x=>x.base===n))n=`${b}(${k++})`;
+  return n;
+}
+function addFiles(fs){
+  for(const f of fs){
+    if(!f)continue;
+    const it={name:f.name||'붙여넣은 이미지',base:uniqueBase(f.name),img:null,err:false};
+    items.push(it);
+    const i=new Image();
+    i.onload=()=>{it.img=i;render()};
+    i.onerror=()=>{it.err=true;render()};
+    i.src=URL.createObjectURL(f);
+  }
+  render();
+}
+function render(){
+  meta.innerHTML=items.map(x=>`<div>${x.err?'⚠ ':''}${x.name} — ${x.err?'읽지 못함 (지원 형식 확인)':x.img?`${x.img.naturalWidth} × ${x.img.naturalHeight}px`:'불러오는 중…'}</div>`).join('');
+  $('dropText').textContent=items.length?`${items.length}개 파일 선택됨 (추가로 넣을 수 있음)`:'여기에 이미지를 끌어다 놓거나, 클릭하거나, Ctrl+V로 붙여넣기 (여러 장 가능)';
+  go.disabled=!items.some(x=>x.img);clr.disabled=!items.length;all.disabled=!links.length;
+}
+
+go.onclick=async()=>{
+  const h=parseInt($('h').value,10);
+  const jpg=$('fmt').value==='jpg',ext=jpg?'jpg':'png';
+  list.innerHTML='';links=[];go.disabled=true;
+  for(const it of items){
+    if(!it.img)continue;
+    const img=it.img,W=img.naturalWidth,H=img.naturalHeight,n=Math.ceil(H/h);
+    const t=document.createElement('h3');t.textContent=`${it.name} → ${n}개`;list.appendChild(t);
+    for(let k=0;k<n;k++){
+      const y=k*h,ch=Math.min(h,H-y);
+      const c=document.createElement('canvas');c.width=W;c.height=ch;
+      const ctx=c.getContext('2d');
+      if(jpg){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,ch);}
+      ctx.drawImage(img,0,y,W,ch,0,0,W,ch);
+      const blob=await new Promise(r=>c.toBlob(r,jpg?'image/jpeg':'image/png',0.92));
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`${it.base}_${String(k+1).padStart(2,'0')}.${ext}`;
+      a.textContent=`${a.download} (${W}×${ch})`;
+      list.appendChild(a);links.push(a);
+    }
+  }
+  render();
+};
+
+all.onclick=async()=>{
+  for(const a of links){a.click();await new Promise(r=>setTimeout(r,400));}
+};
+</script>
+</body>
+</html>
