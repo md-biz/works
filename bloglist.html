@@ -513,6 +513,7 @@
     <span id="saveStatus" class="save-status"></span>
     <button id="addBtn" class="btn btn-primary">+ 행 추가</button>
     <button id="deleteBtn" class="btn btn-ghost" disabled>선택 삭제</button>
+    <button id="wpBtn" class="btn btn-ghost" title="Enterprise 블로그(INSIGHT·SOLUTION·CHECKLIST)의 새 글을 목록에 추가">블로그 불러오기</button>
     <button id="importBtn" class="btn btn-ghost" title="CSV 파일의 행을 목록에 추가">CSV 업로드</button>
     <button id="csvBtn" class="btn btn-ghost" title="현재 목록(검색·기간 조건 적용)을 CSV로 저장">CSV 내보내기</button>
     <input id="csvFile" type="file" accept=".csv,text/csv" hidden />
@@ -1462,6 +1463,118 @@
     }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("importOverlay").hidden) { $("importOverlay").hidden = true; pendingImport = null; } });
+
+  /* ---------- Enterprise 블로그 불러오기 ----------
+     lguplusenterprise.com(WordPress) 공개 REST API 에서 INSIGHT·SOLUTION·CHECKLIST 글을 읽어
+     목록에 없는 신규 글만 새 행으로 저장합니다. (블로그게시일·제목·URL·카테고리·기업 카테고리·URL Slug)
+     · 조회 범위: 목록의 가장 최근 블로그게시일 당일부터 (목록에 게시일이 없으면 최근 30일)
+     · 이미 있는 글: URL Slug(또는 URL) 가 같거나, 제목이 같은 행이 있으면 제외 */
+  const WP_BASE = "https://lguplusenterprise.com/wp-json/wp/v2";
+  const WP_ROOTS = { insight: "INSIGHT", solution: "SOLUTION", checklist: "CHECKLIST" };   // 최상위 카테고리 slug → 목록 카테고리
+  let wpCats = null;      // { id: { id, name, slug, parent } }
+
+  async function wpJSON(path) {
+    const res = await fetch(WP_BASE + path, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Enterprise 블로그 응답 오류 (HTTP ${res.status})`);
+    return { data: await res.json(), pages: +res.headers.get("x-wp-totalpages") || 1 };
+  }
+  async function loadWpCats() {
+    if (wpCats) return wpCats;
+    const map = {};
+    for (let page = 1; page <= 5; page++) {
+      const { data, pages } = await wpJSON(`/categories?per_page=100&page=${page}&_fields=id,name,slug,parent`);
+      data.forEach((c) => (map[c.id] = c));
+      if (page >= pages) break;
+    }
+    return (wpCats = map);
+  }
+  /* 카테고리 id → 자기 자신부터 최상위까지 */
+  function catChain(id) {
+    const out = [];
+    let c = wpCats[id], guard = 0;
+    while (c && guard++ < 10) { out.push(c); c = wpCats[c.parent]; }
+    return out;
+  }
+  const decodeHTML = (s) => { const t = document.createElement("textarea"); t.innerHTML = String(s || ""); return t.value.trim(); };
+  const normTitle = (s) => String(s || "").toLowerCase().replace(/[\s\-–—_:;,.!?'"“”‘’()\[\]{}·…|/]+/g, "");
+
+  function wpSince() {
+    const dates = rows.map((r) => normalizeDate(r.blog_date)).filter(Boolean).sort();
+    if (dates.length) return dates[dates.length - 1];
+    const d = new Date(); d.setDate(d.getDate() - 30);
+    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  }
+
+  async function fetchNewPosts() {
+    await loadWpCats();
+    const rootIds = Object.values(wpCats).filter((c) => !c.parent && WP_ROOTS[c.slug]).map((c) => c.id);
+    // 하위 카테고리만 달린 글도 잡히도록 하위 id 까지 포함
+    const ids = Object.values(wpCats).filter((c) => catChain(c.id).some((x) => rootIds.includes(x.id))).map((c) => c.id);
+    const since = wpSince();
+    const [y, m, d] = since.split("/").map(Number);
+    const prev = new Date(y, m - 1, d - 1);      // WordPress 의 after 는 '초과' 조건이라 하루 전 23:59:59 로 지정
+    const afterISO = `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}-${pad(prev.getDate())}T23:59:59`;
+    const posts = [];
+    for (let page = 1; page <= 10; page++) {
+      const { data, pages } = await wpJSON(`/posts?categories=${ids.join(",")}&after=${encodeURIComponent(afterISO)}&per_page=100&page=${page}&orderby=date&order=desc&_fields=id,date,link,slug,title,categories`);
+      posts.push(...data);
+      if (page >= pages) break;
+    }
+
+    const known = new Set(), knownTitles = new Set();
+    rows.forEach((r) => {
+      if (r.keyword) known.add(String(r.keyword).trim().toLowerCase());
+      if (r.url) known.add(pathSlug(r.url).toLowerCase());
+      if (r.title) knownTitles.add(normTitle(r.title));
+    });
+
+    const fresh = [];
+    posts.forEach((p) => {
+      const slug = pathSlug(p.link) || decodeURIComponent(p.slug || "");
+      const title = decodeHTML(p.title && p.title.rendered);
+      if (!slug || known.has(slug.toLowerCase()) || knownTitles.has(normTitle(title))) return;
+      known.add(slug.toLowerCase());
+      const chains = (p.categories || []).map(catChain);
+      const root = chains.map((ch) => ch[ch.length - 1]).find((c) => c && WP_ROOTS[c.slug]);
+      const item = {};
+      DATA_KEYS.forEach((k) => (item[k] = null));
+      Object.assign(item, {
+        blog_date: normalizeDate(String(p.date).slice(0, 10)),
+        title: title.slice(0, 200) || null,
+        url: p.link,
+        category: root ? WP_ROOTS[root.slug] : null,
+        biz_category: chains.some((ch) => ch.some((c) => /소상공인/.test(c.name))) ? "소상공인" : null,
+        keyword: slug.slice(0, 500),
+      });
+      fresh.push(item);   // 최신 글이 맨 위
+    });
+    return { fresh, since };
+  }
+
+  $("wpBtn").addEventListener("click", async () => {
+    const btn = $("wpBtn");
+    btn.disabled = true; btn.textContent = "불러오는 중...";
+    try {
+      const { fresh, since } = await fetchNewPosts();
+      if (!fresh.length) {
+        setSaveStatus("");
+        alert(`신규 게시물이 없습니다.\n(${since} 이후 INSIGHT·SOLUTION·CHECKLIST 기준)`);
+        return;
+      }
+      setSaveStatus("저장 중...");
+      await insertMany(fresh, false);
+      selected.clear(); clearFilters();
+      await reload();
+      setSaveStatus(`신규 ${fresh.length}건 등록됨 ✓`, "ok");
+      alert(`신규 게시물 ${fresh.length}건을 등록했습니다.\n\n` + fresh.map((r) => `· ${r.blog_date}  ${r.title}`).join("\n"));
+    } catch (e) {
+      console.error(e);
+      setSaveStatus("불러오기 실패", "err");
+      alert("블로그 불러오기 중 오류가 발생했습니다.\n" + (e.message || e));
+    } finally {
+      btn.disabled = false; btn.textContent = "블로그 불러오기";
+    }
+  });
 
   $("brandHome").addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
