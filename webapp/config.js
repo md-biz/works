@@ -54,6 +54,8 @@ if (HAS_DEV_ASSIGNEE) ASSIGNEE_OPTIONS.개발 = ["개발1"];
 
 // 기준 MM (월 목표 투입공수) — 요약 탭 상단 "기준 MM" 표에 사용, 설정에서 조정 가능
 const DEFAULT_TARGET_MM = { 기획: 2, 디자인: 2, 퍼블: 3, GA: 1, PM: 1 };
+// AI센터(index_ai.html)는 기준 MM에 '개발'도 둡니다.
+if (HAS_DEV_ASSIGNEE) DEFAULT_TARGET_MM.개발 = 1;
 
 // MM 환산 기준 (총합 H ÷ MM_HOURS = MM)
 const MM_HOURS = 160;
@@ -91,6 +93,8 @@ const COLUMNS = [
   { key: "hDesigner", label: "디자인", type: "number", width: 34, group: "hours" },
   { key: "hPublisher", label: "퍼블", type: "number", width: 34, group: "hours" },
   { key: "hGa", label: "GA", type: "number", width: 34, group: "hours" },
+  // AI센터(index_ai.html)에서만 업무투입시간에 '개발' 열 표시
+  ...(HAS_DEV_ASSIGNEE ? [{ key: "hDev", label: "개발", type: "number", width: 34, group: "hours" }] : []),
   { key: "hPm", label: "PM", type: "number", width: 34, group: "hours" },
   { key: "hTotal", label: "총합", type: "readonly", width: 38, group: "hours" },
   { key: "mm", label: "MM", type: "readonly", width: 44, group: "hours" },
@@ -107,7 +111,7 @@ function emptyTask() {
     planner: "", designer: "", publisher: "", developer: "", ga: "",
     receivedDate: "", startDate: "", dueDate: "", doneDate: "",
     status: "", reviewed: "",
-    hPlanner: "", hDesigner: "", hPublisher: "", hGa: "", hPm: "",
+    hPlanner: "", hDesigner: "", hPublisher: "", hGa: "", hDev: "", hPm: "",
     note: ""
   };
 }

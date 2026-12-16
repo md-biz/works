@@ -474,7 +474,7 @@ function mmHours() {
 }
 
 function recomputeHours(task) {
-  const total = num(task.hPlanner) + num(task.hDesigner) + num(task.hPublisher) + num(task.hGa) + num(task.hPm);
+  const total = num(task.hPlanner) + num(task.hDesigner) + num(task.hPublisher) + num(task.hGa) + num(task.hDev) + num(task.hPm);
   task.hTotal = total;
   // SI 분류는 MM 계산에서 제외
   task.mm = task.major === "SI" ? 0 : +(total / mmHours()).toFixed(6);
@@ -720,7 +720,7 @@ async function carryOverTasks(newMonth) {
       copy.id = uid();
       copy.no = i + 1;
       // 투입시간은 월별 MM 계산용이라 새 달에는 비워서 시작 (이전 달과 중복 집계 방지)
-      copy.hPlanner = ""; copy.hDesigner = ""; copy.hPublisher = ""; copy.hGa = ""; copy.hPm = "";
+      copy.hPlanner = ""; copy.hDesigner = ""; copy.hPublisher = ""; copy.hGa = ""; copy.hDev = ""; copy.hPm = "";
       recomputeHours(copy);
       return copy;
     });
@@ -881,7 +881,7 @@ async function updateField(id, key, value) {
     const opts = MINOR_CATEGORY_MAP[value] || [];
     if (!opts.includes(t.minor)) t.minor = "";
   }
-  if (["hPlanner", "hDesigner", "hPublisher", "hGa", "hPm", "major"].includes(key)) {
+  if (["hPlanner", "hDesigner", "hPublisher", "hGa", "hDev", "hPm", "major"].includes(key)) {
     recomputeHours(t);
   }
   await persistTasks(state.currentMonth, state.tasks);
@@ -1068,7 +1068,7 @@ function toggleSort(key) {
   renderSheet();
 }
 
-const NUMERIC_KEYS = ["no", "ticket", "hPlanner", "hDesigner", "hPublisher", "hGa", "hPm", "hTotal", "mm"];
+const NUMERIC_KEYS = ["no", "ticket", "hPlanner", "hDesigner", "hPublisher", "hGa", "hDev", "hPm", "hTotal", "mm"];
 
 function applySort(rows) {
   if (!state.sortKey) return rows;
@@ -1430,8 +1430,9 @@ function renderCountTable() {
   el.innerHTML = html;
 }
 
-const ROLE_HOUR_KEYS = { 기획: "hPlanner", 디자인: "hDesigner", 퍼블: "hPublisher", GA: "hGa", PM: "hPm" };
-const ROLES = ["기획", "디자인", "퍼블", "GA", "PM"];
+const ROLE_HOUR_KEYS = { 기획: "hPlanner", 디자인: "hDesigner", 퍼블: "hPublisher", GA: "hGa", 개발: "hDev", PM: "hPm" };
+// AI센터(index_ai.html)는 기준 설정·투입 MM에 '개발'을 GA 다음에 넣습니다.
+const ROLES = HAS_DEV_ASSIGNEE ? ["기획", "디자인", "퍼블", "GA", "개발", "PM"] : ["기획", "디자인", "퍼블", "GA", "PM"];
 
 function sumHoursByRole(tasks) {
   const sums = {};
@@ -1796,7 +1797,9 @@ function openSettings() {
     row.innerHTML = `<label>${r} 기준 MM</label>`;
     const inp = document.createElement("input");
     inp.type = "number"; inp.step = "0.1";
-    inp.value = state.settings.targetMM[r] ?? DEFAULT_TARGET_MM[r] ?? 0;
+    // 저장된 설정에 없는 직무(예: 새로 추가된 '개발')는 기본값으로 채워 저장 시 함께 반영
+    if (state.settings.targetMM[r] == null) state.settings.targetMM[r] = DEFAULT_TARGET_MM[r] ?? 0;
+    inp.value = state.settings.targetMM[r];
     inp.oninput = () => { state.settings.targetMM[r] = parseFloat(inp.value) || 0; };
     row.appendChild(inp);
     form.appendChild(row);
