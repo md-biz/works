@@ -50,6 +50,37 @@ module.exports = withApi(async (req, res) => {
     return res.status(201).json({ task: newTask, version });
   }
 
+  // 변경분만 저장 (patch) — 바뀐 행 · 지운 행 · 순서만 받아서 서버에서 합칩니다.
+  // 월 전체(수십 KB)를 매번 보내지 않으므로 저장 요청이 훨씬 가벼워집니다.
+  // 버전 확인은 전체 저장과 같습니다: 화면이 불러온 버전과 다르면 409로 최신 목록을 돌려줍니다.
+  if (req.method === "PUT" && req.body && req.body.patch) {
+    const { month, baseVersion, upserts, deletes, order } = req.body;
+    if (!month || !Array.isArray(upserts) || !Array.isArray(deletes) || !Array.isArray(order)) {
+      return res.status(400).json({ error: "month, upserts, deletes, order 값이 필요합니다." });
+    }
+    const conflict = async (error) => res.status(409).json({ error, conflict: true, ...(await readMonth(month)) });
+    const base = Number(baseVersion);
+    const cur = await readMonth(month);
+    if (!Number.isFinite(base) || base !== cur.version) return conflict("다른 화면에서 먼저 저장된 내용이 있습니다.");
+
+    const map = new Map(cur.tasks.map((t) => [t.id, t]));
+    deletes.forEach((id) => map.delete(id));
+    let addedIds = false;
+    upserts.forEach((t) => {
+      if (!t || typeof t !== "object") return;
+      const row = t.id ? t : (addedIds = true, { ...t, id: randomUUID() });
+      map.set(row.id, row);
+    });
+    const list = [];
+    const placed = new Set();
+    order.forEach((id) => { if (map.has(id) && !placed.has(id)) { list.push(map.get(id)); placed.add(id); } });
+    map.forEach((t, id) => { if (!placed.has(id)) list.push(t); });
+
+    const r = await casWrite(verKey(month), base, [[ns.key(`tasks:${month}`), list]]);
+    if (!r.ok) return conflict("다른 화면에서 먼저 저장된 내용이 있습니다.");
+    return res.status(200).json(addedIds ? { tasks: list, version: r.version } : { ok: true, version: r.version });
+  }
+
   if (req.method === "PUT") {
     // 월 전체 목록 저장
     // - 일반 저장: baseVersion(화면이 불러온 버전)을 함께 보내야 하며, 서버 버전과 다르면 409
@@ -79,4 +110,4 @@ module.exports = withApi(async (req, res) => {
   }
 
   return res.status(405).json({ error: "지원하지 않는 메서드입니다." });
-});
+}, { authCache: true });

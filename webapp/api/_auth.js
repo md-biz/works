@@ -103,6 +103,7 @@ async function createSession(user) {
 
 async function deleteSession(token) {
   if (!token) return;
+  authCache.delete(token);
   await getClient().del(SESSION_PREFIX + token);
 }
 
@@ -125,6 +126,26 @@ async function authenticate(req) {
     return null;
   }
   return { user, token };
+}
+
+// 짧은 캐시를 둔 로그인 확인 — 업무 저장(api/tasks)처럼 자주 호출되는 API 전용
+// - 같은 서버 인스턴스에서 20초 안에 같은 토큰으로 다시 오면 KV 조회 없이 통과시킵니다.
+// - 로그아웃·비밀번호 변경·사용 중지는 최대 20초 뒤에 반영됩니다. (로그인/사용자 관리 API는 캐시를 쓰지 않음)
+const AUTH_CACHE_MS = 20 * 1000;
+const authCache = new Map(); // token -> { at, result }
+async function authenticateCached(req) {
+  const token = readToken(req);
+  if (!token) return null;
+  const hit = authCache.get(token);
+  if (hit && Date.now() - hit.at < AUTH_CACHE_MS) return hit.result;
+  const result = await authenticate(req);
+  if (result) {
+    if (authCache.size > 500) authCache.clear();
+    authCache.set(token, { at: Date.now(), result });
+  } else {
+    authCache.delete(token);
+  }
+  return result;
 }
 
 // 로그인 실패 횟수 (이메일 기준)
@@ -156,6 +177,6 @@ module.exports = {
   DEFAULT_PASSWORD, SESSION_TTL_SEC, FAIL_LIMIT,
   normEmail, isValidEmail, hashPassword, verifyPassword, publicUser, newUser,
   getUsers, saveUsers, getUsersWithBootstrap,
-  createSession, deleteSession, readToken, authenticate,
+  createSession, deleteSession, readToken, authenticate, authenticateCached,
   failCount, addFail, clearFail, checkNewPassword
 };

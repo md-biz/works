@@ -276,7 +276,7 @@ async function persistTasks(month, tasks) {
   saveState.queue[month] = cloneTasks(tasks);
   setSaveStatus("saving", "저장 중...");
   if (saveState.timer) clearTimeout(saveState.timer);
-  saveState.timer = setTimeout(flushSave, 600);
+  saveState.timer = setTimeout(flushSave, 300);
 }
 
 async function flushSave() {
@@ -289,13 +289,21 @@ async function flushSave() {
   let failed = false;
   try {
     const base = saveState.bases[job.month];
-    const res = await fetch(API_BASE + withNs("/api/tasks"), {
+    const putJson = (payload) => fetch(API_BASE + withNs("/api/tasks"), {
       method: "PUT",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      // baseVersion: 이 화면이 마지막으로 서버와 맞춘 버전. 다르면 서버가 409로 최신 목록을 돌려줌
-      body: JSON.stringify({ month: job.month, tasks: job.tasks, baseVersion: base ? base.version : -1 })
+      body: JSON.stringify(payload)
     });
+    // 변경분만 보내기 (서버와 맞춘 기준 목록이 있을 때). 서버가 아직 예전 버전이면(400) 월 전체 저장으로 다시 보냅니다.
+    const patch = (base && base.version >= 0 && !saveState.patchUnsupported) ? buildSavePatch(base.tasks, job.tasks) : null;
+    let res;
+    if (patch) {
+      res = await putJson({ month: job.month, baseVersion: base.version, patch: true, ...patch });
+      if (res.status === 400) { saveState.patchUnsupported = true; res = null; }
+    }
+    // baseVersion: 이 화면이 마지막으로 서버와 맞춘 버전. 다르면 서버가 409로 최신 목록을 돌려줌
+    if (!res) res = await putJson({ month: job.month, tasks: job.tasks, baseVersion: base ? base.version : -1 });
     if (res.status === 409) {
       const body = await res.json().catch(() => ({}));
       if (!Array.isArray(body.tasks)) throw new Error(`409 충돌${body.error ? " - " + body.error : ""} (/api/tasks)`);
@@ -342,6 +350,17 @@ async function flushSave() {
     saveState.inFlight = false;
     if (!failed && Object.keys(saveState.queue).length) flushSave(); // 저장 중 들어온 변경 처리
   }
+}
+
+// 기준 목록(서버와 마지막으로 맞춘 상태)과 비교해 바뀐 행 · 지운 행 · 순서만 뽑습니다.
+function buildSavePatch(baseTasks, tasks) {
+  const baseMap = new Map((baseTasks || []).map(t => [t.id, JSON.stringify(t)]));
+  const ids = new Set(tasks.map(t => t.id));
+  return {
+    upserts: tasks.filter(t => !t.id || baseMap.get(t.id) !== JSON.stringify(t)),
+    deletes: (baseTasks || []).filter(t => t.id && !ids.has(t.id)).map(t => t.id),
+    order: tasks.map(t => t.id)
+  };
 }
 
 // 저장 실패 시 자동 재시도: 3초 → 10초 → 30초 → 이후 1분 간격. 인터넷이 다시 연결되면 바로 시도합니다.

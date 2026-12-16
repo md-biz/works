@@ -31,6 +31,7 @@ function applyCors(req, res) {
 // 로그인 없이 열어야 하는 API(연결 진단·로그인)는 withApi(handler, { public: true }) 로 감쌉니다.
 function withApi(handler, opts) {
   const isPublic = !!(opts && opts.public);
+  const useAuthCache = !!(opts && opts.authCache);
   return async (req, res) => {
     setCorsHeaders(res);
     if (req.method === "OPTIONS") {
@@ -40,8 +41,9 @@ function withApi(handler, opts) {
     try {
       if (!isPublic) {
         // 순환 참조를 피하려고 여기서 불러옵니다.
-        const { authenticate } = require("./_auth");
-        const auth = await authenticate(req);
+        const { authenticate, authenticateCached } = require("./_auth");
+        // authCache: 같은 서버 인스턴스에서 20초 안에 다시 온 요청은 로그인 확인용 KV 조회를 건너뜁니다. (저장 속도 개선)
+        const auth = useAuthCache ? await authenticateCached(req) : await authenticate(req);
         if (!auth) {
           res.status(401).json({ error: "로그인이 필요합니다.", code: "AUTH_REQUIRED" });
           return;
