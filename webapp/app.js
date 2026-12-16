@@ -1721,7 +1721,7 @@ function openFromDashHero() {
 // ---------- 담당자별 진행 중인 업무 건 수 ----------
 
 // 담당자 역할 ↔ 업무현황 시트의 담당자 열 매핑
-const ASSIGNEE_ROLE_KEYS = { 기획: "planner", 디자인: "designer", 퍼블: "publisher", GA: "ga" };
+const ASSIGNEE_ROLE_KEYS = { 기획: "planner", 디자인: "designer", 퍼블: "publisher", GA: "ga", 개발: "developer" };
 
 function renderAssigneeWorkload(tasks) {
   const el = document.getElementById("dashAssigneeCard");
@@ -1850,7 +1850,7 @@ function openAssigneeSettings() {
     btn.textContent = "저장 중...";
     try {
       // 1) 이름이 바뀐 항목을 찾아, 이미 입력된 업무의 담당자 값도 함께 바꿔줍니다.
-      const roleToKey = { 기획: "planner", 디자인: "designer", 퍼블: "publisher", GA: "ga" };
+      const roleToKey = { 기획: "planner", 디자인: "designer", 퍼블: "publisher", GA: "ga", 개발: "developer" };
       const renames = [];
       Object.keys(ASSIGNEE_OPTIONS).forEach(role => {
         const before = ASSIGNEE_OPTIONS[role];

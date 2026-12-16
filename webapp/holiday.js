@@ -17,7 +17,8 @@ const LEAVE_ROLE_COLORS = {
   기획: "role-plan",
   디자인: "role-design",
   퍼블: "role-pub",
-  GA: "role-ga"
+  GA: "role-ga",
+  개발: "role-dev"
 };
 
 const holidayState = {

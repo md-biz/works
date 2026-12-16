@@ -47,6 +47,11 @@ const ASSIGNEE_OPTIONS = {
 // GA 담당 코드 — 담당자 설정에서 함께 관리하도록 같은 배열을 참조합니다.
 const GA_OPTIONS = ASSIGNEE_OPTIONS.GA;
 
+// 기업 AI센터 업무관리(index_ai.html, APP_NS="ai")에서만 담당자 설정에 '개발' 그룹을 GA 옆에 둡니다.
+// (index.html · index_biz.html 은 기존과 동일)
+const HAS_DEV_ASSIGNEE = typeof window !== "undefined" && window.APP_NS === "ai";
+if (HAS_DEV_ASSIGNEE) ASSIGNEE_OPTIONS.개발 = ["개발1"];
+
 // 기준 MM (월 목표 투입공수) — 요약 탭 상단 "기준 MM" 표에 사용, 설정에서 조정 가능
 const DEFAULT_TARGET_MM = { 기획: 2, 디자인: 2, 퍼블: 3, GA: 1, PM: 1 };
 
@@ -73,7 +78,9 @@ const COLUMNS = [
   { key: "planner", label: "기획", type: "select", options: ASSIGNEE_OPTIONS.기획, width: 76, group: "assignee" },
   { key: "designer", label: "디자인", type: "select", options: ASSIGNEE_OPTIONS.디자인, width: 76, group: "assignee" },
   { key: "publisher", label: "퍼블", type: "select", options: ASSIGNEE_OPTIONS.퍼블, width: 76, group: "assignee" },
-  { key: "developer", label: "개발", type: "text", width: 38, maxLength: 4, group: "assignee" },
+  HAS_DEV_ASSIGNEE
+    ? { key: "developer", label: "개발", type: "select", options: ASSIGNEE_OPTIONS.개발, width: 60, group: "assignee" }
+    : { key: "developer", label: "개발", type: "text", width: 38, maxLength: 4, group: "assignee" },
   { key: "ga", label: "GA", type: "select", options: GA_OPTIONS, width: 60, group: "assignee" },
   { key: "receivedDate", label: "접수일", type: "datepick", width: 70, group: "schedule" },
   { key: "startDate", label: "시작일", type: "datepick", width: 70, group: "schedule" },
