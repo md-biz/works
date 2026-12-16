@@ -474,7 +474,7 @@ function mmHours() {
 }
 
 function recomputeHours(task) {
-  const total = num(task.hPlanner) + num(task.hDesigner) + num(task.hPublisher) + num(task.hGa) + num(task.hDev) + num(task.hPm);
+  const total = num(task.hPlanner) + num(task.hDesigner) + num(task.hPublisher) + num(task.hGa) + num(task.hDev) + (IS_AI_CENTER ? 0 : num(task.hPm));   // AI센터는 PM 시간 제외
   task.hTotal = total;
   // SI 분류는 MM 계산에서 제외
   task.mm = task.major === "SI" ? 0 : +(total / mmHours()).toFixed(6);
@@ -1431,8 +1431,8 @@ function renderCountTable() {
 }
 
 const ROLE_HOUR_KEYS = { 기획: "hPlanner", 디자인: "hDesigner", 퍼블: "hPublisher", GA: "hGa", 개발: "hDev", PM: "hPm" };
-// AI센터(index_ai.html)는 기준 설정·투입 MM에 '개발'을 GA 다음에 넣습니다.
-const ROLES = HAS_DEV_ASSIGNEE ? ["기획", "디자인", "퍼블", "GA", "개발", "PM"] : ["기획", "디자인", "퍼블", "GA", "PM"];
+// AI센터(index_ai.html)는 기준 설정·투입 MM에 '개발'을 GA 다음에 넣고 PM은 뺍니다.
+const ROLES = IS_AI_CENTER ? ["기획", "디자인", "퍼블", "GA", "개발"] : ["기획", "디자인", "퍼블", "GA", "PM"];
 
 function sumHoursByRole(tasks) {
   const sums = {};
