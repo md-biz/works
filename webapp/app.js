@@ -2192,13 +2192,14 @@ const XL_COLS = [
   ["T", "디자인\n(H)", "hDesigner", 7, "hour"],
   ["U", "퍼블\n(H)", "hPublisher", 7, "hour"],
   ["V", "GA\n(H)", "hGa", 7, "hour"],
-  ["W", "PM\n(H)", "hPm", 7, "hour"],
+  // AI센터(index_ai.html)는 W열을 PM 대신 개발 투입시간으로 사용
+  IS_AI_CENTER ? ["W", "개발\n(H)", "hDev", 7, "hour"] : ["W", "PM\n(H)", "hPm", 7, "hour"],
   ["X", "총합\n(H)", "hTotal", 7.5, "total"],
   ["Y", "MM", "mm", 8.29, "mm"],
   ["Z", "비고", "note", 37.71, "wrap"]
 ];
-const XL_ROLE_KEYS = ["기획", "디자인", "퍼블", "GA", "PM"];   // S~W 열 순서 (기준 MM)
-const XL_ROLE_LABELS = ["기획", "디자인", "퍼블", "분석", "관리"];
+const XL_ROLE_KEYS = IS_AI_CENTER ? ["기획", "디자인", "퍼블", "GA", "개발"] : ["기획", "디자인", "퍼블", "GA", "PM"];   // S~W 열 순서 (기준 MM)
+const XL_ROLE_LABELS = IS_AI_CENTER ? ["기획", "디자인", "퍼블", "GA", "개발"] : ["기획", "디자인", "퍼블", "분석", "관리"];
 
 // 셀 안 글자 길이로 행 높이 추정 (한글은 2칸으로 계산)
 function xlEstimateLines(text, width) {
@@ -2525,7 +2526,7 @@ function exportExcel() {
   const biz = !!window.APP_NS;
   const def = buildTaskWorkbookDef(state.tasks, {
     year, month,
-    title: `${biz ? "디지털사업 " : ""}업무현황_${String(year).slice(2)}년 ${month}월`,
+    title: `${IS_AI_CENTER ? "기업 AI 센터 " : biz ? "디지털사업 " : ""}업무현황_${String(year).slice(2)}년 ${month}월`,
     sheetName: `업무현황_${month}월`,
     targetMM: (state.settings && state.settings.targetMM) || DEFAULT_TARGET_MM,
     holidayCount,
